@@ -1,0 +1,584 @@
+<title>냉장고 앱</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Be+Vietnam+Pro:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: one phone-sized app column centered on a tinted stage; full-bleed on phones. Bottom tab bar = sketch's 홈/식재료/레시피/통계. */
+:root{
+  --bg:#E6EEE8;--surface:#FBFCFA;--surface2:#F1F6F2;--ink:#16302B;--soft:#56695F;--line:#D7E2DA;
+  --green:#2FA65A;--green-d:#1E7A43;--mint:#E0F1E4;--on-accent:#FBFCFA;--frame:#16302B;
+  --warn:#A8450E;--warn-bg:#FDE5D2;--danger:#AE2216;--danger-bg:#FADFDB;--yel:#6E5200;--yel-bg:#FAEFC6;
+  --scrim:rgba(14,26,22,.45);--shadow:0 24px 60px rgba(22,48,43,.20);
+  --font:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+:root[lang="vi"]{--font:'Be Vietnam Pro','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B1411;--surface:#131F1B;--surface2:#1A2924;--ink:#E4EEE8;--soft:#9CB2A8;--line:#2A3C35;
+  --green:#45C477;--green-d:#6DD496;--mint:#1C3829;--on-accent:#0B1411;--frame:#2A3C35;
+  --warn:#F2A36D;--warn-bg:#3A2415;--danger:#F28B82;--danger-bg:#3B1B18;--yel:#E6C85C;--yel-bg:#352E12;
+  --scrim:rgba(0,0,0,.6);--shadow:0 24px 60px rgba(0,0,0,.5);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1411;--surface:#131F1B;--surface2:#1A2924;--ink:#E4EEE8;--soft:#9CB2A8;--line:#2A3C35;
+  --green:#45C477;--green-d:#6DD496;--mint:#1C3829;--on-accent:#0B1411;--frame:#2A3C35;
+  --warn:#F2A36D;--warn-bg:#3A2415;--danger:#F28B82;--danger-bg:#3B1B18;--yel:#E6C85C;--yel-bg:#352E12;
+  --scrim:rgba(0,0,0,.6);--shadow:0 24px 60px rgba(0,0,0,.5);color-scheme:dark}
+
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input,select,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.search,.field input,.field select{font-size:16px} /* 16px+ stops iPhone from zooming in on focus */
+input[type="date"]{-webkit-appearance:none;appearance:none;min-height:46px}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+.stage{height:100%;box-sizing:border-box;display:flex;justify-content:center;align-items:center;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{position:relative;width:100%;max-width:400px;height:min(860px,100%);background:var(--surface);border:8px solid var(--frame);border-radius:40px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+@media (max-width:480px){
+  body{background:var(--surface)}
+  .stage{padding:0}
+  .app{max-width:none;height:100%;border:0;border-radius:0;box-shadow:none}
+}
+
+.top{display:flex;align-items:center;gap:10px;padding:18px max(20px,env(safe-area-inset-right,0px)) 12px max(20px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;flex:none}
+.top h1{font-size:22px;font-weight:900;margin:0;color:var(--green-d);letter-spacing:-.5px;white-space:nowrap}
+.top .today{margin-left:auto;font-size:13px;color:var(--soft);white-space:nowrap}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.lang button{border:0;background:none;padding:3px 9px;font-size:12px;font-weight:700;color:var(--soft);cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--green-d);color:var(--on-accent)}
+
+main{flex:1;overflow-y:auto;padding:16px max(20px,env(safe-area-inset-right,0px)) 100px max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
+.sec-title{font-size:18px;font-weight:700;margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sec-title small{font-size:13px;font-weight:500;color:var(--soft)}
+.muted{color:var(--soft);font-size:13px;margin:0}
+
+.hero{background:var(--mint);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.hero .lab{font-size:13px;font-weight:700;color:var(--green-d);margin:0;letter-spacing:.5px}
+.hero .big{font-size:34px;font-weight:900;margin:0;line-height:1.15}
+.hero .sub{font-size:13px;color:var(--soft);margin:0}
+.hero .btn{margin-top:8px;align-self:flex-start;flex:none;padding:9px 14px}
+
+.banner{background:var(--yel-bg);color:var(--yel);border-radius:14px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:center}
+.banner p{margin:0;flex:1}
+.linkbtn{background:none;border:0;padding:4px 2px;font-weight:700;text-decoration:underline;cursor:pointer;color:inherit;font-size:13px;white-space:nowrap}
+
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.item{background:var(--surface2);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center}
+.item .name{font-size:17px;font-weight:700;margin:0;overflow-wrap:anywhere}
+.item .meta{font-size:13px;color:var(--soft);margin:0}
+.item .acts{grid-column:1/-1;display:flex;gap:8px}
+button.item{width:100%;border:0;text-align:left;cursor:pointer}
+button.item:hover{background:var(--mint)}
+
+.dday{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lv-over .dday{background:var(--danger-bg);color:var(--danger)}
+.lv-soon .dday{background:var(--warn-bg);color:var(--warn)}
+.lv-near .dday{background:var(--yel-bg);color:var(--yel)}
+.lv-ok .dday{background:var(--mint);color:var(--green-d)}
+
+.btn{flex:1;font-size:14px;font-weight:700;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--soft)}
+.btn.primary{background:var(--green-d);color:var(--on-accent);border-color:transparent}
+.btn.warn{color:var(--warn)}
+.btn.danger{color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.empty{border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--soft);font-size:14px}
+
+.search{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--green-d);color:var(--on-accent);border-color:transparent;font-weight:700}
+
+.rcard{background:var(--surface2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.rhead{display:flex;gap:12px;align-items:center}
+.thumb{width:52px;height:52px;border-radius:14px;flex:none;display:grid;place-items:center;font-weight:900;font-size:20px;color:#16302B}
+.rhead .rn{font-size:17px;font-weight:700;margin:0}
+.rhead .rm{font-size:13px;color:var(--soft);margin:0}
+.ings{display:flex;flex-wrap:wrap;gap:6px}
+.ing{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+.ing.have{background:var(--mint);color:var(--green-d)}
+.ing.urgent{background:var(--warn-bg);color:var(--warn)}
+.ing.miss{border:1px dashed var(--line);color:var(--soft);font-weight:500}
+.steps{margin:0;padding-left:20px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.racts{display:flex;gap:8px}
+
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--surface2);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi .k{font-size:13px;color:var(--soft);margin:0}
+.kpi .v{font-size:22px;font-weight:900;margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi.good .v{color:var(--green-d)}
+.kpi.bad .v{color:var(--warn)}
+.chart{background:var(--surface2);border-radius:16px;padding:28px 14px 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:190px;box-sizing:border-box}
+.mcol{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:0}
+.pair{flex:1;display:flex;gap:6px;align-items:flex-end;justify-content:center;width:100%}
+.bar{width:24px;border-radius:6px 6px 0 0;position:relative;min-height:2px}
+.bar.eat{background:var(--green)}
+.bar.toss{background:var(--warn)}
+.bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--soft);padding-bottom:2px;font-variant-numeric:tabular-nums}
+.mcol .ml{font-size:13px;color:var(--soft)}
+.mcol.cur .ml{color:var(--ink);font-weight:700}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--soft)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{background:var(--surface2);border-radius:14px;padding:12px 14px;font-size:14px;margin:0}
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rank li{display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid var(--line);padding:6px 0}
+.danger-zone{display:flex;gap:8px;flex-wrap:wrap}
+
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface)}
+.tabs button{appearance:none;background:none;border:0;padding:9px 0 11px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--soft);font-size:12px;cursor:pointer}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-current="page"]{color:var(--green-d);font-weight:700}
+
+.fab{position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:82px;width:58px;height:58px;border-radius:50%;background:var(--green-d);color:var(--on-accent);border:0;font-size:32px;line-height:1;cursor:pointer;box-shadow:0 8px 20px rgba(30,122,67,.35);z-index:5}
+
+.backdrop{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;z-index:20}
+.sheet{width:100%;box-sizing:border-box;background:var(--surface);border-radius:24px 24px 0 0;padding:20px max(20px,env(safe-area-inset-right,0px)) 20px max(20px,env(safe-area-inset-left,0px));max-height:90%;overflow-y:auto;display:flex;flex-direction:column;gap:14px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet h2{font-size:19px;margin:0}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>label,.field>.fl{font-size:13px;font-weight:700;color:var(--soft)}
+.field input,.field select{padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);width:100%;box-sizing:border-box}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{text-align:center;padding:10px 4px;cursor:pointer;font-size:14px}
+.seg input:checked+label{background:var(--green-d);color:var(--on-accent);font-weight:700}
+.seg input:focus-visible+label{outline:2px solid var(--green);outline-offset:-2px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick .chip{font-size:13px;padding:4px 12px}
+.err{color:var(--danger);font-size:13px;margin:0}
+.sheet-acts{display:flex;gap:8px}
+
+.toast{position:absolute;left:16px;right:16px;bottom:82px;background:var(--ink);color:var(--surface);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px;z-index:30}
+.toast p{margin:0;flex:1}
+.toast button{background:none;border:0;color:var(--green);font-weight:700;cursor:pointer;padding:4px}
+</style>
+
+<div class="stage">
+<div class="app" id="app">
+  <header class="top">
+    <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect x="7" y="2" width="20" height="30" rx="5" fill="none" stroke="var(--green)" stroke-width="3"/><line x1="7" y1="13" x2="27" y2="13" stroke="var(--green)" stroke-width="3"/><line x1="11.5" y1="6" x2="11.5" y2="9.5" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round"/><line x1="11.5" y1="17" x2="11.5" y2="23" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <h1 id="app-name">냉장고</h1>
+    <span class="today" id="today"></span>
+    <div class="lang" role="group" aria-label="언어 / Ngôn ngữ">
+      <button type="button" data-lang="ko" lang="ko">한국어</button>
+      <button type="button" data-lang="vi" lang="vi">VI</button>
+    </div>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <button class="fab" id="fab" type="button">+</button>
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span></span></button>
+    <button type="button" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M5 9.5h14M8.5 5.5v1.5M8.5 12.5v3"/></svg><span></span></button>
+    <button type="button" data-tab="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16a8 8 0 0 1-16 0zM12 3v3M8 5v3M16 5v3"/></svg><span></span></button>
+    <button type="button" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg><span></span></button>
+  </nav>
+
+  <div class="backdrop" id="backdrop" hidden>
+    <form class="sheet" id="sheet" novalidate>
+      <h2 id="sheet-title"></h2>
+      <div class="field"><label for="f-name" data-i="fName"></label><input id="f-name" type="text" maxlength="24" autocomplete="off"></div>
+      <div class="row2">
+        <div class="field"><label for="f-qty" data-i="fQty"></label><input id="f-qty" type="number" min="1" max="999" value="1" inputmode="numeric"></div>
+        <div class="field"><label for="f-unit" data-i="fUnit"></label><select id="f-unit"></select></div>
+      </div>
+      <div class="field"><span class="fl" id="place-lab" data-i="fPlace"></span>
+        <div class="seg" role="radiogroup" aria-labelledby="place-lab">
+          <input type="radio" name="place" id="p-1" value="냉장" checked><label for="p-1" data-place="냉장"></label>
+          <input type="radio" name="place" id="p-2" value="냉동"><label for="p-2" data-place="냉동"></label>
+          <input type="radio" name="place" id="p-3" value="실온"><label for="p-3" data-place="실온"></label>
+        </div>
+      </div>
+      <div class="field"><label for="f-exp" data-i="fExp"></label><input id="f-exp" type="date">
+        <div class="quick" id="quick"></div>
+      </div>
+      <div class="field"><label for="f-price" data-i="fPrice"></label><input id="f-price" type="number" min="0" step="100" inputmode="numeric" placeholder="4800"></div>
+      <p class="err" id="f-err" hidden></p>
+      <div class="sheet-acts">
+        <button type="button" class="btn danger" id="f-del" hidden></button>
+        <button type="button" class="btn" id="f-cancel" data-i="cancel"></button>
+        <button type="submit" class="btn primary" id="f-save"></button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden><p id="toast-msg"></p><button type="button" id="toast-undo" data-i="undo"></button></div>
+</div>
+</div>
+
+<script>
+(function(){
+const KEY='naengjanggo-app-v1';
+const DAY=86400000;
+const UNITS=['개','팩','모','봉','통','단','병','g'];
+const PLACES=['냉장','냉동','실온'];
+const TABS=['home','items','recipes','stats'];
+
+/* Food names: stored in Korean for sample data, shown in the chosen language; also used to match recipes in either language. */
+const FOOD={'계란':'Trứng','대파':'Hành lá','닭고기':'Thịt gà','두부':'Đậu phụ','우유':'Sữa','양파':'Hành tây','김치':'Kim chi','냉동만두':'Bánh xếp đông lạnh','상추':'Xà lách','식빵':'Bánh mì gối','바나나':'Chuối','애호박':'Bí ngòi'};
+const FOOD_R=Object.fromEntries(Object.entries(FOOD).map(([k,v])=>[v.toLowerCase(),k]));
+
+const RECIPES=[
+ {ko:'계란볶음밥',vi:'Cơm chiên trứng',min:15,color:'#F6D28B',need:['계란','대파','양파'],
+  sko:['대파와 양파를 잘게 썬다.','기름에 대파를 볶아 파기름을 낸다.','계란을 스크램블한 뒤 밥과 양파를 넣고 볶는다.','간장으로 간을 맞춘다.'],
+  svi:['Thái nhỏ hành lá và hành tây.','Phi hành lá với dầu cho thơm.','Đánh trứng, đảo tơi rồi cho cơm và hành tây vào xào.','Nêm nước tương cho vừa ăn.']},
+ {ko:'닭고기 덮밥',vi:'Cơm gà sốt',min:25,color:'#E9A777',need:['닭고기','양파','대파'],
+  sko:['닭고기를 한입 크기로 썬다.','양파와 함께 간장 양념에 졸인다.','밥 위에 올리고 대파를 뿌린다.'],
+  svi:['Cắt thịt gà miếng vừa ăn.','Rim cùng hành tây với nước tương.','Cho lên cơm, rắc hành lá.']},
+ {ko:'두부 된장국',vi:'Canh tương đậu phụ',min:20,color:'#CFE3C2',need:['두부','양파','대파'],
+  sko:['물에 된장을 풀어 끓인다.','양파와 두부를 넣고 5분 더 끓인다.','대파를 넣고 불을 끈다.'],
+  svi:['Hòa tương đậu vào nước rồi đun sôi.','Cho hành tây và đậu phụ, đun thêm 5 phút.','Thêm hành lá rồi tắt bếp.']},
+ {ko:'계란말이',vi:'Trứng cuộn',min:10,color:'#F3E39A',need:['계란','대파'],
+  sko:['계란을 풀고 다진 대파와 소금을 넣는다.','약불에서 얇게 부치며 돌돌 만다.'],
+  svi:['Đánh trứng với hành lá băm và chút muối.','Tráng mỏng trên lửa nhỏ rồi cuộn lại.']},
+ {ko:'김치찌개',vi:'Canh kim chi',min:25,color:'#E8A59A',need:['김치','두부','대파'],
+  sko:['김치를 기름에 볶는다.','물을 붓고 10분 끓인다.','두부와 대파를 넣고 5분 더 끓인다.'],
+  svi:['Xào kim chi với dầu.','Thêm nước, đun 10 phút.','Cho đậu phụ và hành lá, đun thêm 5 phút.']},
+ {ko:'프렌치토스트',vi:'Bánh mì nướng kiểu Pháp',min:10,color:'#EFC9A0',need:['계란','우유'],
+  sko:['계란과 우유를 섞는다.','식빵을 적셔 버터에 앞뒤로 굽는다.'],
+  svi:['Trộn trứng với sữa.','Nhúng bánh mì rồi áp chảo bơ hai mặt.']},
+ {ko:'만둣국',vi:'Canh bánh xếp',min:15,color:'#D8DDE0',need:['냉동만두','계란','대파'],
+  sko:['육수를 끓이고 만두를 넣는다.','만두가 떠오르면 계란을 풀어 넣는다.','대파를 넣고 마무리한다.'],
+  svi:['Đun sôi nước dùng rồi thả bánh xếp.','Khi bánh nổi lên, đổ trứng đã đánh vào.','Thêm hành lá là xong.']},
+ {ko:'닭고기 양파볶음',vi:'Gà xào hành tây',min:20,color:'#D9C6A5',need:['닭고기','양파'],
+  sko:['닭고기를 노릇하게 굽는다.','양파를 넣고 간장, 설탕으로 볶는다.'],
+  svi:['Áp chảo thịt gà cho vàng.','Cho hành tây, nêm nước tương và đường rồi xào.']}
+];
+
+const WD={ko:'일월화수목금토',vi:['CN','T2','T3','T4','T5','T6','T7']};
+const L={
+ ko:{
+  appName:'냉장고',menu:'메뉴',langAria:'언어',fab:'식재료 추가',
+  tab:{home:'홈',items:'식재료',recipes:'레시피',stats:'통계'},
+  place:{'전체':'전체','냉장':'냉장','냉동':'냉동','실온':'실온'},
+  unit:u=>u,
+  qty:(q,u)=>q+u,
+  count:n=>n+'개',
+  sheetAdd:'식재료 추가',sheetEdit:'식재료 수정',fName:'이름',namePh:'예: 계란',fQty:'수량',fUnit:'단위',fPlace:'보관 장소',fExp:'소비기한',fPrice:'구매 가격 (선택, 원)',
+  add:'추가',save:'저장',cancel:'취소',del:'삭제',delConfirm:'한 번 더 누르면 삭제',undo:'되돌리기',
+  quick:['3일','1주','2주','1달','3달'],
+  errName:'이름을 입력해 주세요.',errQty:'수량은 1 이상으로 입력해 주세요.',errExp:'소비기한 날짜를 골라 주세요.',
+  banner:'예시 데이터가 들어 있어요. 직접 써 보려면 모두 지우고 시작하세요.',clear:'모두 지우기',close:'닫기',closeAria:'안내 닫기',confirmClear:'한 번 더 누르면 삭제',
+  heroLab:'오늘 확인할 식재료',heroSub:(o,i,t)=>`소비기한 지남 ${o}개 · 3일 이내 ${i}개 · 전체 ${t}개`,findRecipe:'임박 재료로 요리 찾기',
+  secCheck:'소비기한 확인',secCheckSub:'7일 이내 · 임박 순',emptySoon:'7일 안에 소비기한이 끝나는 식재료가 없어요.<br>‘+’ 버튼으로 식재료를 추가해 보세요.',viewAll:n=>`전체 식재료 ${n}개 보기`,
+  meta:(q,p,d)=>`${q} · ${p} · ${d}까지`,eatBtn:u=>`1${u} 먹었어요`,tossBtn:'버렸어요',
+  searchPh:'식재료 검색',filterAria:'보관 장소',secItems:f=>`${f} 식재료`,tapEdit:'눌러서 수정',emptySearch:q=>`‘${q}’에 맞는 식재료가 없어요.`,emptyItems:'아직 등록된 식재료가 없어요.<br>‘+’ 버튼으로 추가해 보세요.',
+  recTitle:'추천 레시피',recSub:'임박 재료 우선',recDesc:'냉장고에 있는 재료와 맞춰 보고, 소비기한이 3일 이내인 재료를 쓰는 요리를 먼저 보여 줘요.',
+  recMeta:(m,h,t,u)=>`${m}분 · 재료 ${h}/${t}${u?' · 임박 재료 사용':''}`,missing:' 없음',showSteps:'조리법 보기',hideSteps:'조리법 접기',cooked:'요리했어요',
+  thisMonth:'이번 달',inProgress:l=>`${l} · 진행 중`,kEat:'먹은 식재료',kToss:'버린 식재료',kSaved:'절약 금액',kWasted:'버려진 금액',
+  msgNone:'이번 달 기록이 아직 없어요. 홈에서 ‘먹었어요’, ‘버렸어요’를 눌러 기록해 보세요.',msgLess:d=>`지난달보다 버린 식재료가 <b>${d}개 줄었어요</b>.`,msgMore:d=>`지난달보다 버린 식재료가 <b>${d}개 많아요</b>. 소비기한이 임박한 재료로 레시피를 찾아보세요.`,msgSame:'버린 식재료 수가 지난달과 같아요.',
+  monthly:'월별 비교',last3:'최근 3개월',chartItem:(l,e,t)=>`${l} 먹음 ${e}개 버림 ${t}개`,lgEat:'먹은 식재료',lgToss:'버린 식재료',
+  topToss:'자주 버리는 식재료',noToss:'아직 버린 기록이 없어요.',savedNote:'절약 금액은 소비기한 안에 먹은 식재료의 구매 가격 합계예요.',
+  data:'데이터',resetBtn:'예시 데이터로 되돌리기',confirmReset:'한 번 더 누르면 되돌림',clearAll:'모든 데이터 지우기',
+  tAte:(n,u)=>`${n} 1${u}를 먹었어요.`,tTossed:(n,q)=>`${n} ${q}를 버린 것으로 기록했어요.`,tCooked:(r,u)=>`${r}: ${u} 사용 기록 완료`,tNoIng:'사용할 수 있는 재료가 없어요.',
+  tCleared:'모든 데이터를 지웠어요.',tReset:'예시 데이터로 되돌렸어요.',tDeleted:n=>`${n}를 목록에서 지웠어요. (통계에는 기록되지 않아요)`,tSaved:n=>`${n} 정보를 저장했어요.`,tAdded:(n,q)=>`${n} ${q}를 추가했어요.`,
+  month:m=>m+'월',date:(m,d)=>`${m}월 ${d}일`,today:(m,d,w)=>`${m}월 ${d}일 (${w})`,
+  won:n=>Math.round(n).toLocaleString('ko-KR')+'원',sep:', '
+ },
+ vi:{
+  appName:'Tủ lạnh',menu:'Menu',langAria:'Ngôn ngữ',fab:'Thêm thực phẩm',
+  tab:{home:'Trang chủ',items:'Thực phẩm',recipes:'Công thức',stats:'Thống kê'},
+  place:{'전체':'Tất cả','냉장':'Ngăn mát','냉동':'Ngăn đông','실온':'Nhiệt độ phòng'},
+  unit:u=>({'개':'cái','팩':'hộp','모':'bìa','봉':'gói','통':'hũ','단':'bó','병':'chai','g':'g'})[u]||u,
+  qty:(q,u)=>q+' '+u,
+  count:n=>n+' món',
+  sheetAdd:'Thêm thực phẩm',sheetEdit:'Sửa thực phẩm',fName:'Tên',namePh:'VD: Trứng',fQty:'Số lượng',fUnit:'Đơn vị',fPlace:'Nơi bảo quản',fExp:'Hạn sử dụng',fPrice:'Giá mua (không bắt buộc, ₩)',
+  add:'Thêm',save:'Lưu',cancel:'Hủy',del:'Xóa',delConfirm:'Nhấn lần nữa để xóa',undo:'Hoàn tác',
+  quick:['3 ngày','1 tuần','2 tuần','1 tháng','3 tháng'],
+  errName:'Hãy nhập tên thực phẩm.',errQty:'Số lượng phải từ 1 trở lên.',errExp:'Hãy chọn ngày hết hạn.',
+  banner:'Đây là dữ liệu mẫu. Muốn dùng thật, hãy xóa hết rồi bắt đầu.',clear:'Xóa tất cả',close:'Đóng',closeAria:'Đóng thông báo',confirmClear:'Nhấn lần nữa để xóa',
+  heroLab:'Cần kiểm tra hôm nay',heroSub:(o,i,t)=>`Quá hạn ${o} · Còn ≤3 ngày ${i} · Tổng ${t} món`,findRecipe:'Tìm món từ đồ sắp hết hạn',
+  secCheck:'Kiểm tra hạn sử dụng',secCheckSub:'Trong 7 ngày · gần hết hạn trước',emptySoon:'Không có thực phẩm nào hết hạn trong 7 ngày tới.<br>Nhấn nút ‘+’ để thêm thực phẩm.',viewAll:n=>`Xem tất cả ${n} món`,
+  meta:(q,p,d)=>`${q} · ${p} · HSD ${d}`,eatBtn:u=>`Đã ăn 1 ${u}`,tossBtn:'Đã bỏ đi',
+  searchPh:'Tìm thực phẩm',filterAria:'Nơi bảo quản',secItems:f=>f==='Tất cả'?'Tất cả thực phẩm':`Thực phẩm · ${f}`,tapEdit:'Nhấn để sửa',emptySearch:q=>`Không tìm thấy “${q}”.`,emptyItems:'Chưa có thực phẩm nào.<br>Nhấn nút ‘+’ để thêm.',
+  recTitle:'Gợi ý món ăn',recSub:'Ưu tiên đồ sắp hết hạn',recDesc:'So với nguyên liệu trong tủ lạnh và đưa lên trước những món dùng đồ còn hạn ≤3 ngày.',
+  recMeta:(m,h,t,u)=>`${m} phút · Có ${h}/${t} nguyên liệu${u?' · Dùng đồ sắp hết hạn':''}`,missing:' (thiếu)',showSteps:'Xem cách nấu',hideSteps:'Ẩn cách nấu',cooked:'Đã nấu món này',
+  thisMonth:'Tháng này',inProgress:l=>`${l} · đang diễn ra`,kEat:'Đã ăn',kToss:'Đã bỏ đi',kSaved:'Tiết kiệm được',kWasted:'Tiền bị lãng phí',
+  msgNone:'Tháng này chưa có ghi chép. Ở Trang chủ, hãy nhấn ‘Đã ăn’ hoặc ‘Đã bỏ đi’ để ghi lại.',msgLess:d=>`Số thực phẩm bỏ đi <b>ít hơn tháng trước ${d} món</b>.`,msgMore:d=>`Số thực phẩm bỏ đi <b>nhiều hơn tháng trước ${d} món</b>. Thử tìm công thức từ đồ sắp hết hạn nhé.`,msgSame:'Số thực phẩm bỏ đi bằng tháng trước.',
+  monthly:'So sánh theo tháng',last3:'3 tháng gần nhất',chartItem:(l,e,t)=>`${l}: ăn ${e}, bỏ ${t}`,lgEat:'Đã ăn',lgToss:'Đã bỏ đi',
+  topToss:'Hay bị bỏ đi nhất',noToss:'Chưa có ghi chép bỏ đi.',savedNote:'Tiền tiết kiệm = tổng giá mua của thực phẩm đã ăn trước khi hết hạn.',
+  data:'Dữ liệu',resetBtn:'Khôi phục dữ liệu mẫu',confirmReset:'Nhấn lần nữa để khôi phục',clearAll:'Xóa toàn bộ dữ liệu',
+  tAte:(n,u)=>`Đã ăn 1 ${u} ${n}.`,tTossed:(n,q)=>`Đã ghi nhận bỏ đi ${q} ${n}.`,tCooked:(r,u)=>`${r}: đã trừ ${u}`,tNoIng:'Không có nguyên liệu nào dùng được.',
+  tCleared:'Đã xóa toàn bộ dữ liệu.',tReset:'Đã khôi phục dữ liệu mẫu.',tDeleted:n=>`Đã xóa ${n} khỏi danh sách. (Không tính vào thống kê)`,tSaved:n=>`Đã lưu ${n}.`,tAdded:(n,q)=>`Đã thêm ${q} ${n}.`,
+  month:m=>'Th'+m,date:(m,d)=>`${d}/${m}`,today:(m,d,w)=>`${w}, ${d}/${m}`,
+  won:n=>Math.round(n).toLocaleString('vi-VN')+' ₩',sep:', '
+ }
+};
+
+function today0(){const d=new Date();d.setHours(0,0,0,0);return d}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addDays(n){const d=today0();d.setDate(d.getDate()+n);return iso(d)}
+function dleft(exp){const p=exp.split('-').map(Number);return Math.round((new Date(p[0],p[1]-1,p[2])-today0())/DAY)}
+function ddLabel(n){return n<0?'D+'+(-n):n===0?'D-day':'D-'+n}
+function level(n){return n<0?'over':n<=2?'soon':n<=5?'near':'ok'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function uid(){return Math.random().toString(36).slice(2,10)}
+
+function seed(){
+  const mk=(name,qty,unit,place,d,price)=>({id:uid(),name,qty,unit,place,exp:addDays(d),unitPrice:Math.round(price/qty)});
+  const items=[mk('대파',1,'단','냉장',-1,2500),mk('닭고기',1,'팩','냉장',1,7000),mk('계란',4,'개','냉장',2,2400),mk('두부',1,'모','냉장',3,1500),mk('우유',1,'병','냉장',5,2800),mk('양파',3,'개','실온',10,2100),mk('김치',1,'통','냉장',20,8000),mk('냉동만두',1,'봉','냉동',60,6000)];
+  const log=[];const t=today0();
+  const add=(mo,type,x,day)=>{const d=new Date(t.getFullYear(),t.getMonth()-mo,mo===0?Math.min(day,t.getDate()):day);log.push({type,name:x[0],qty:x[1],value:x[2],date:iso(d)})};
+  [['상추',2,1500],['우유',1,2800],['두부',1,1500],['식빵',1,2500],['바나나',2,1600]].forEach((x,i)=>add(2,'toss',x,3+i*5));
+  [['계란',5,3000],['양파',2,1400],['닭고기',1,7000],['김치',1,2000]].forEach((x,i)=>add(2,'eat',x,2+i*6));
+  [['상추',1,750],['우유',1,2800],['애호박',1,1200]].forEach((x,i)=>add(1,'toss',x,4+i*7));
+  [['계란',6,3600],['두부',2,3000],['양파',3,2100],['닭고기',1,7000],['우유',1,2800]].forEach((x,i)=>add(1,'eat',x,2+i*5));
+  add(0,'toss',['상추',1,750],6);
+  [['계란',4,2400],['두부',1,1500],['양파',2,1400],['김치',1,2000],['우유',1,2800]].forEach((x,i)=>add(0,'eat',x,1+i*4));
+  return {items,log,sample:true,bannerHidden:false};
+}
+function load(){try{const s=localStorage.getItem(KEY);if(!s)return null;const o=JSON.parse(s);return o&&Array.isArray(o.items)&&Array.isArray(o.log)?o:null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function loadLang(){try{const v=localStorage.getItem(KEY+'-lang');if(v==='ko'||v==='vi')return v}catch(e){}return 'ko'}
+
+let state=load()||seed();
+let lang=loadLang();
+let tab='home',filter='전체',query='',openRecipe=null,editingId=null,undoSnap=null,toastTimer=null,pending=null;
+const t=()=>L[lang];
+const $=id=>document.getElementById(id);
+const view=$('view');
+
+/* language-aware display helpers */
+function dn(name){if(lang==='vi')return FOOD[name]||name;return FOOD_R[name.toLowerCase()]||name}
+function un(u){return t().unit(u)}
+function qtyTxt(q,u){return t().qty(q,un(u))}
+function pl(p){return t().place[p]||p}
+function fmtDate(exp){const p=exp.split('-').map(Number);return t().date(p[1],p[2])}
+function rName(r){return r[lang]}
+
+function snapshot(){undoSnap=JSON.stringify(state)}
+function toast(msg,undo){
+  $('toast-msg').textContent=msg;$('toast-undo').hidden=!undo;$('toast').hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').hidden=true},4000);
+}
+$('toast-undo').addEventListener('click',()=>{if(undoSnap){state=JSON.parse(undoSnap);undoSnap=null;save();render()}$('toast').hidden=true});
+
+function sorted(){return [...state.items].sort((a,b)=>a.exp.localeCompare(b.exp)||a.name.localeCompare(b.name))}
+function matches(itemName,ing){
+  const a=itemName.toLowerCase();
+  return [ing,FOOD[ing]].filter(Boolean).map(s=>s.toLowerCase()).some(c=>a.includes(c)||c.includes(a));
+}
+function findItem(ing){
+  const m=state.items.filter(i=>matches(i.name,ing));
+  m.sort((a,b)=>a.exp.localeCompare(b.exp));return m[0]||null;
+}
+function logIt(type,item,qty){state.log.push({type,name:item.name,qty,value:(item.unitPrice||0)*qty,date:iso(today0())})}
+function consume(item,qty){
+  qty=Math.min(qty,item.qty);logIt('eat',item,qty);item.qty-=qty;
+  if(item.qty<=0)state.items=state.items.filter(i=>i.id!==item.id);
+}
+
+/* ---------- static text ---------- */
+function applyStatic(){
+  const T=t();
+  document.documentElement.lang=lang;
+  document.title=T.appName;
+  $('app-name').textContent=T.appName;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  $('tabs').setAttribute('aria-label',T.menu);
+  document.querySelectorAll('.tabs button').forEach(b=>b.querySelector('span').textContent=T.tab[b.dataset.tab]);
+  $('fab').setAttribute('aria-label',T.fab);
+  document.querySelectorAll('[data-i]').forEach(el=>el.textContent=T[el.dataset.i]);
+  document.querySelectorAll('[data-place]').forEach(el=>el.textContent=pl(el.dataset.place));
+  $('f-name').placeholder=T.namePh;
+  const sel=$('f-unit'),cur=sel.value;
+  sel.innerHTML=UNITS.map(u=>`<option value="${u}">${esc(un(u))}</option>`).join('');if(cur)sel.value=cur;
+  $('quick').innerHTML=[3,7,14,30,90].map((d,i)=>`<button type="button" class="chip" data-days="${d}">+${T.quick[i]}</button>`).join('');
+  $('sheet-title').textContent=editingId?T.sheetEdit:T.sheetAdd;
+  $('f-save').textContent=editingId?T.save:T.add;
+  $('f-del').textContent=$('f-del').dataset.confirm?T.delConfirm:T.del;
+  const d=today0();$('today').textContent=T.today(d.getMonth()+1,d.getDate(),WD[lang][d.getDay()]);
+}
+function setLang(l){
+  lang=l;try{localStorage.setItem(KEY+'-lang',l)}catch(e){}
+  $('toast').hidden=true;applyStatic();render();
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+
+/* ---------- views ---------- */
+function itemRow(i,acts){
+  const T=t(),n=dleft(i.exp);
+  return `<li class="item lv-${level(n)}">
+    <div><p class="name">${esc(dn(i.name))}</p><p class="meta">${esc(T.meta(qtyTxt(i.qty,i.unit),pl(i.place),fmtDate(i.exp)))}</p></div>
+    <span class="dday">${ddLabel(n)}</span>
+    ${acts?`<div class="acts"><button type="button" class="btn" data-act="eat" data-id="${i.id}">${esc(T.eatBtn(un(i.unit)))}</button><button type="button" class="btn warn" data-act="toss" data-id="${i.id}">${T.tossBtn}</button></div>`:''}
+  </li>`;
+}
+function renderHome(){
+  const T=t(),its=sorted();
+  const over=its.filter(i=>dleft(i.exp)<0).length;
+  const in3=its.filter(i=>{const n=dleft(i.exp);return n>=0&&n<=3}).length;
+  const soon=its.filter(i=>dleft(i.exp)<=7);
+  let h='';
+  if(state.sample&&!state.bannerHidden){
+    h+=`<div class="banner"><p>${T.banner}</p><button type="button" class="linkbtn" data-act="clear">${pending==='clear'?T.confirmClear:T.clear}</button><button type="button" class="linkbtn" data-act="hide-banner" aria-label="${T.closeAria}">${T.close}</button></div>`;
+  }
+  h+=`<section class="hero"><p class="lab">${T.heroLab}</p><p class="big">${T.count(over+in3)}</p><p class="sub">${T.heroSub(over,in3,its.length)}</p>${in3>0?`<button type="button" class="btn primary" data-act="goto" data-tab="recipes">${T.findRecipe}</button>`:''}</section>`;
+  h+=`<h2 class="sec-title">${T.secCheck} <small>${T.secCheckSub}</small></h2>`;
+  h+=soon.length?`<ul class="list">${soon.map(i=>itemRow(i,true)).join('')}</ul>`:`<div class="empty">${T.emptySoon}</div>`;
+  if(its.length>soon.length)h+=`<button type="button" class="btn" data-act="goto" data-tab="items">${T.viewAll(its.length)}</button>`;
+  view.innerHTML=h;
+}
+function renderItems(){
+  const T=t();
+  const places=['전체',...PLACES];
+  const cnt=p=>p==='전체'?state.items.length:state.items.filter(i=>i.place===p).length;
+  const q=query.trim().toLowerCase();
+  const its=sorted().filter(i=>(filter==='전체'||i.place===filter)&&(!q||i.name.toLowerCase().includes(q)||dn(i.name).toLowerCase().includes(q)));
+  let h=`<input class="search" id="q" type="search" placeholder="${T.searchPh}" aria-label="${T.searchPh}" value="${esc(query)}">`;
+  h+=`<div class="chips" role="group" aria-label="${T.filterAria}">${places.map(p=>`<button type="button" class="chip" data-act="filter" data-v="${p}" aria-pressed="${filter===p}">${esc(pl(p))} ${cnt(p)}</button>`).join('')}</div>`;
+  h+=`<h2 class="sec-title">${esc(T.secItems(pl(filter)))} <small>${T.tapEdit}</small></h2>`;
+  h+=its.length?`<ul class="list">${its.map(i=>{const n=dleft(i.exp);return `<li><button type="button" class="item lv-${level(n)}" data-act="edit" data-id="${i.id}"><div><p class="name">${esc(dn(i.name))}</p><p class="meta">${esc(T.meta(qtyTxt(i.qty,i.unit),pl(i.place),fmtDate(i.exp)))}${i.unitPrice?' · '+T.won(i.unitPrice*i.qty):''}</p></div><span class="dday">${ddLabel(n)}</span></button></li>`}).join('')}</ul>`
+    :`<div class="empty">${query.trim()?esc(T.emptySearch(query.trim())):T.emptyItems}</div>`;
+  view.innerHTML=h;
+  $('q').addEventListener('input',e=>{query=e.target.value;const pos=e.target.selectionStart;renderItems();const n=$('q');n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}});
+}
+function recipeInfo(r){
+  const parts=r.need.map(ing=>{const it=findItem(ing);const n=it?dleft(it.exp):null;return {ing,it,n,urgent:it&&n>=0&&n<=3,expired:it&&n<0}});
+  const have=parts.filter(p=>p.it&&!p.expired).length;
+  return {parts,have,urgent:parts.some(p=>p.urgent),ratio:have/r.need.length};
+}
+function renderRecipes(){
+  const T=t();
+  const list=RECIPES.map((r,idx)=>({r,idx,...recipeInfo(r)})).sort((a,b)=>(b.urgent-a.urgent)||(b.ratio-a.ratio));
+  let h=`<h2 class="sec-title">${T.recTitle} <small>${T.recSub}</small></h2><p class="muted">${T.recDesc}</p>`;
+  h+=list.map(x=>{
+    const open=openRecipe===x.idx,name=rName(x.r);
+    return `<article class="rcard">
+      <div class="rhead"><div class="thumb" style="background:${x.r.color}" aria-hidden="true">${esc(name[0])}</div><div><p class="rn">${esc(name)}</p><p class="rm">${esc(T.recMeta(x.r.min,x.have,x.r.need.length,x.urgent))}</p></div></div>
+      <div class="ings">${x.parts.map(p=>{const ok=p.it&&!p.expired;return `<span class="ing ${ok?(p.urgent?'urgent':'have'):'miss'}">${esc(dn(p.ing))}${ok?(p.urgent?' · '+ddLabel(p.n):''):esc(T.missing)}</span>`}).join('')}</div>
+      ${open?`<ol class="steps">${x.r['s'+lang].map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}
+      <div class="racts"><button type="button" class="btn" data-act="recipe" data-idx="${x.idx}" aria-expanded="${open}">${open?T.hideSteps:T.showSteps}</button><button type="button" class="btn primary" data-act="cook" data-idx="${x.idx}" ${x.have?'':'disabled'}>${T.cooked}</button></div>
+    </article>`}).join('');
+  view.innerHTML=h;
+}
+function monthsBack(k){const d0=today0();const d=new Date(d0.getFullYear(),d0.getMonth()-k,1);return {key:iso(d).slice(0,7),label:t().month(d.getMonth()+1)}}
+function sumMonth(key){
+  const r={eat:0,toss:0,eatV:0,tossV:0};
+  state.log.forEach(l=>{if(l.date.slice(0,7)!==key)return;if(l.type==='eat'){r.eat+=l.qty;r.eatV+=l.value}else{r.toss+=l.qty;r.tossV+=l.value}});
+  return r;
+}
+function renderStats(){
+  const T=t();
+  const ms=[2,1,0].map(monthsBack).map(m=>({...m,...sumMonth(m.key)}));
+  const cur=ms[2],prev=ms[1];
+  const max=Math.max(1,...ms.flatMap(m=>[m.eat,m.toss]));
+  const H=110;
+  let h=`<h2 class="sec-title">${T.thisMonth} <small>${esc(T.inProgress(cur.label))}</small></h2>`;
+  h+=`<div class="kpis">
+    <div class="kpi good"><p class="k">${T.kEat}</p><p class="v">${T.count(cur.eat)}</p></div>
+    <div class="kpi bad"><p class="k">${T.kToss}</p><p class="v">${T.count(cur.toss)}</p></div>
+    <div class="kpi good"><p class="k">${T.kSaved}</p><p class="v">${T.won(cur.eatV)}</p></div>
+    <div class="kpi bad"><p class="k">${T.kWasted}</p><p class="v">${T.won(cur.tossV)}</p></div>
+  </div>`;
+  const diff=prev.toss-cur.toss;
+  const msg=cur.eat+cur.toss===0?T.msgNone:diff>0?T.msgLess(diff):diff<0?T.msgMore(-diff):T.msgSame;
+  h+=`<p class="note">${msg}</p>`;
+  h+=`<h2 class="sec-title">${T.monthly} <small>${T.last3}</small></h2>`;
+  h+=`<div class="chart" role="img" aria-label="${esc(ms.map(m=>T.chartItem(m.label,m.eat,m.toss)).join(', '))}">${ms.map((m,i)=>`<div class="mcol${i===2?' cur':''}"><div class="pair"><div class="bar eat" style="height:${Math.round(m.eat/max*H)}px"><span>${m.eat}</span></div><div class="bar toss" style="height:${Math.round(m.toss/max*H)}px"><span>${m.toss}</span></div></div><span class="ml">${esc(m.label)}</span></div>`).join('')}</div>`;
+  h+=`<div class="legend"><span><i style="background:var(--green)"></i>${T.lgEat}</span><span><i style="background:var(--warn)"></i>${T.lgToss}</span></div>`;
+  const agg={};state.log.filter(l=>l.type==='toss').forEach(l=>{agg[l.name]=(agg[l.name]||0)+l.qty});
+  const top=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  h+=`<h2 class="sec-title">${T.topToss}</h2>`;
+  h+=top.length?`<ul class="rank">${top.map((x,i)=>`<li><span>${i+1}. ${esc(dn(x[0]))}</span><span>${T.count(x[1])}</span></li>`).join('')}</ul>`:`<p class="muted">${T.noToss}</p>`;
+  h+=`<p class="muted">${T.savedNote}</p>`;
+  h+=`<h2 class="sec-title">${T.data}</h2><div class="danger-zone"><button type="button" class="btn" data-act="reset">${pending==='reset'?T.confirmReset:T.resetBtn}</button><button type="button" class="btn danger" data-act="clear">${pending==='clear'?T.confirmClear:T.clearAll}</button></div>`;
+  view.innerHTML=h;
+}
+function render(){
+  document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('fab').hidden=!(tab==='home'||tab==='items');
+  ({home:renderHome,items:renderItems,recipes:renderRecipes,stats:renderStats})[tab]();
+}
+function setTab(x){
+  if(!TABS.includes(x))x='home';
+  tab=x;pending=null;render();view.scrollTop=0;
+  try{if(location.hash!=='#'+x)history.replaceState(null,'','#'+x)}catch(e){}
+}
+
+/* ---------- actions ---------- */
+view.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const T=t(),act=b.dataset.act,it=b.dataset.id&&state.items.find(i=>i.id===b.dataset.id);
+  if(act!=='clear'&&act!=='reset')pending=null;
+  if(act==='eat'&&it){snapshot();const nm=dn(it.name),u=un(it.unit);consume(it,1);save();render();toast(T.tAte(nm,u),true)}
+  else if(act==='toss'&&it){snapshot();const msg=T.tTossed(dn(it.name),qtyTxt(it.qty,it.unit));logIt('toss',it,it.qty);state.items=state.items.filter(i=>i.id!==it.id);save();render();toast(msg,true)}
+  else if(act==='goto')setTab(b.dataset.tab);
+  else if(act==='filter'){filter=b.dataset.v;render()}
+  else if(act==='edit'&&it)openSheet(it);
+  else if(act==='recipe'){const i=+b.dataset.idx;openRecipe=openRecipe===i?null:i;render()}
+  else if(act==='cook'){
+    const r=RECIPES[+b.dataset.idx];if(!r)return;snapshot();
+    const used=[];r.need.forEach(ing=>{const i=findItem(ing);if(i&&dleft(i.exp)>=0){used.push(dn(i.name));consume(i,1)}});
+    save();render();toast(used.length?T.tCooked(rName(r),used.join(T.sep)):T.tNoIng,used.length>0);
+  }
+  else if(act==='hide-banner'){state.bannerHidden=true;save();render()}
+  else if(act==='clear'){
+    if(pending!=='clear'){pending='clear';render();return}
+    snapshot();state={items:[],log:[],sample:false,bannerHidden:true};pending=null;save();render();toast(T.tCleared,true);
+  }
+  else if(act==='reset'){
+    if(pending!=='reset'){pending='reset';render();return}
+    snapshot();state=seed();pending=null;save();render();toast(T.tReset,true);
+  }
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+window.addEventListener('hashchange',()=>{const x=location.hash.slice(1);if(TABS.includes(x)&&x!==tab)setTab(x)});
+
+/* ---------- sheet ---------- */
+$('quick').addEventListener('click',e=>{const b=e.target.closest('[data-days]');if(b)$('f-exp').value=addDays(+b.dataset.days)});
+document.querySelectorAll('input[name="place"]').forEach(r=>r.addEventListener('change',()=>{
+  if(editingId)return;const v=r.value;$('f-exp').value=addDays(v==='냉동'?30:v==='실온'?14:7);
+}));
+function openSheet(item){
+  editingId=item?item.id:null;
+  $('f-del').hidden=!item;$('f-del').dataset.confirm='';
+  $('f-name').value=item?dn(item.name):'';
+  $('f-qty').value=item?item.qty:1;
+  $('f-unit').value=item?item.unit:'개';
+  const p=item?item.place:'냉장';document.querySelectorAll('input[name="place"]').forEach(r=>r.checked=r.value===p);
+  $('f-exp').value=item?item.exp:addDays(7);
+  $('f-price').value=item&&item.unitPrice?item.unitPrice*item.qty:'';
+  $('f-err').hidden=true;
+  applyStatic();
+  $('backdrop').hidden=false;
+  setTimeout(()=>$('f-name').focus(),30);
+}
+function closeSheet(){$('backdrop').hidden=true;editingId=null}
+$('fab').addEventListener('click',()=>openSheet(null));
+$('f-cancel').addEventListener('click',closeSheet);
+$('backdrop').addEventListener('click',e=>{if(e.target===$('backdrop'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('backdrop').hidden)closeSheet()});
+$('f-del').addEventListener('click',()=>{
+  const b=$('f-del'),T=t();
+  if(!b.dataset.confirm){b.dataset.confirm='1';b.textContent=T.delConfirm;return}
+  snapshot();const it=state.items.find(i=>i.id===editingId);state.items=state.items.filter(i=>i.id!==editingId);
+  save();closeSheet();render();toast(T.tDeleted(it?dn(it.name):''),true);
+});
+$('sheet').addEventListener('submit',e=>{
+  e.preventDefault();
+  const T=t();
+  const name=$('f-name').value.trim(),qty=parseInt($('f-qty').value,10),exp=$('f-exp').value,price=parseFloat($('f-price').value);
+  const place=document.querySelector('input[name="place"]:checked').value,unit=$('f-unit').value;
+  let err='';
+  if(!name)err=T.errName;else if(!(qty>=1))err=T.errQty;else if(!/^\d{4}-\d{2}-\d{2}$/.test(exp))err=T.errExp;
+  if(err){$('f-err').textContent=err;$('f-err').hidden=false;return}
+  snapshot();
+  const unitPrice=price>0?Math.round(price/qty):0;
+  if(editingId){
+    const it=state.items.find(i=>i.id===editingId);
+    const keep=dn(it.name)===name?it.name:name; /* keep the stored sample key if the shown name was not changed */
+    Object.assign(it,{name:keep,qty,unit,place,exp,unitPrice});toast(T.tSaved(name),true);
+  }else{state.items.push({id:uid(),name,qty,unit,place,exp,unitPrice});toast(T.tAdded(name,qtyTxt(qty,unit)),true)}
+  save();closeSheet();render();
+});
+
+/* ---------- start ---------- */
+applyStatic();
+const h0=location.hash.slice(1);setTab(TABS.includes(h0)?h0:'home');
+})();
+</script>
