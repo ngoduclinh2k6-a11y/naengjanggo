@@ -1,3 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBFCFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131F1B" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="냉장고">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<style>
+html{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@supports (height:100dvh){html{height:100dvh}}
+</style>
+</head>
+<body>
 <title>냉장고 앱</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -139,6 +157,18 @@ button.item:hover{background:var(--mint)}
 @keyframes up{from{transform:translateY(24px);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
 .sheet h2{font-size:19px;margin:0}
+.notice{position:absolute;top:max(10px,env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;flex-direction:column;gap:8px;z-index:40;pointer-events:none}
+.push{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;width:100%;box-sizing:border-box;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:11px 12px;box-shadow:0 10px 28px rgba(0,0,0,.28);cursor:pointer;animation:drop .35s ease-out both}
+.push:nth-child(2){animation-delay:.6s}
+@keyframes drop{from{transform:translateY(-130%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.push{animation:none}}
+.push .ic{flex:none;width:36px;height:36px;border-radius:9px;background:var(--green-d);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px}
+.push .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.push .hd{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--soft)}
+.push .hd b{color:var(--ink);font-size:13px}
+.push .ms{font-size:14px;font-weight:500;line-height:1.35}
+.push.over .ic{background:var(--danger);color:#fff}
+.push.soon .ic{background:var(--warn);color:#fff}
 .field{display:flex;flex-direction:column;gap:6px}
 .field>label,.field>.fl{font-size:13px;font-weight:700;color:var(--soft)}
 .field input,.field select{padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);width:100%;box-sizing:border-box}
@@ -206,6 +236,8 @@ button.item:hover{background:var(--mint)}
     </form>
   </div>
 
+  <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+
   <div class="toast" id="toast" role="status" hidden><p id="toast-msg"></p><button type="button" id="toast-undo" data-i="undo"></button></div>
 </div>
 </div>
@@ -262,6 +294,7 @@ const L={
   add:'추가',save:'저장',cancel:'취소',del:'삭제',delConfirm:'한 번 더 누르면 삭제',undo:'되돌리기',
   quick:['3일','1주','2주','1달','3달'],
   errName:'이름을 입력해 주세요.',errQty:'수량은 1 이상으로 입력해 주세요.',errExp:'소비기한 날짜를 골라 주세요.',
+  nNow:'지금',nOver:(n,d)=>`${n} 소비기한이 ${d}일 지났어요. 확인해 주세요.`,nSoon:(n,d)=>d===0?`${n} 소비기한이 오늘까지예요. 오늘 드세요!`:`${n} 소비기한이 ${d}일 남았어요. 빨리 드세요!`,
   banner:'예시 데이터가 들어 있어요. 직접 써 보려면 모두 지우고 시작하세요.',clear:'모두 지우기',close:'닫기',closeAria:'안내 닫기',confirmClear:'한 번 더 누르면 삭제',
   heroLab:'오늘 확인할 식재료',heroSub:(o,i,t)=>`소비기한 지남 ${o}개 · 3일 이내 ${i}개 · 전체 ${t}개`,findRecipe:'임박 재료로 요리 찾기',
   secCheck:'소비기한 확인',secCheckSub:'7일 이내 · 임박 순',emptySoon:'7일 안에 소비기한이 끝나는 식재료가 없어요.<br>‘+’ 버튼으로 식재료를 추가해 보세요.',viewAll:n=>`전체 식재료 ${n}개 보기`,
@@ -290,6 +323,7 @@ const L={
   add:'Thêm',save:'Lưu',cancel:'Hủy',del:'Xóa',delConfirm:'Nhấn lần nữa để xóa',undo:'Hoàn tác',
   quick:['3 ngày','1 tuần','2 tuần','1 tháng','3 tháng'],
   errName:'Hãy nhập tên thực phẩm.',errQty:'Số lượng phải từ 1 trở lên.',errExp:'Hãy chọn ngày hết hạn.',
+  nNow:'bây giờ',nOver:(n,d)=>`${n} đã hết hạn ${d} ngày. Hãy kiểm tra nhé.`,nSoon:(n,d)=>d===0?`${n} hết hạn hôm nay. Hãy dùng ngay!`:`${n} còn ${d} ngày là hết hạn. Hãy dùng sớm!`,
   banner:'Đây là dữ liệu mẫu. Muốn dùng thật, hãy xóa hết rồi bắt đầu.',clear:'Xóa tất cả',close:'Đóng',closeAria:'Đóng thông báo',confirmClear:'Nhấn lần nữa để xóa',
   heroLab:'Cần kiểm tra hôm nay',heroSub:(o,i,t)=>`Quá hạn ${o} · Còn ≤3 ngày ${i} · Tổng ${t} món`,findRecipe:'Tìm món từ đồ sắp hết hạn',
   secCheck:'Kiểm tra hạn sử dụng',secCheckSub:'Trong 7 ngày · gần hết hạn trước',emptySoon:'Không có thực phẩm nào hết hạn trong 7 ngày tới.<br>Nhấn nút ‘+’ để thêm thực phẩm.',viewAll:n=>`Xem tất cả ${n} món`,
@@ -320,7 +354,7 @@ function uid(){return Math.random().toString(36).slice(2,10)}
 
 function seed(){
   const mk=(name,qty,unit,place,d,price)=>({id:uid(),name,qty,unit,place,exp:addDays(d),unitPrice:Math.round(price/qty)});
-  const items=[mk('대파',1,'단','냉장',-1,2500),mk('닭고기',1,'팩','냉장',1,7000),mk('계란',4,'개','냉장',2,2400),mk('두부',1,'모','냉장',3,1500),mk('우유',1,'병','냉장',5,2800),mk('양파',3,'개','실온',10,2100),mk('김치',1,'통','냉장',20,8000),mk('냉동만두',1,'봉','냉동',60,6000)];
+  const items=[mk('대파',1,'단','냉장',-1,2500),mk('닭고기',1,'팩','냉장',1,7000),mk('계란',4,'개','냉장',9,2400),mk('두부',1,'모','냉장',8,1500),mk('우유',1,'병','냉장',12,2800),mk('양파',3,'개','실온',14,2100),mk('김치',1,'통','냉장',20,8000),mk('냉동만두',1,'봉','냉동',60,6000)];
   const log=[];const t=today0();
   const add=(mo,type,x,day)=>{const d=new Date(t.getFullYear(),t.getMonth()-mo,mo===0?Math.min(day,t.getDate()):day);log.push({type,name:x[0],qty:x[1],value:x[2],date:iso(d)})};
   [['상추',2,1500],['우유',1,2800],['두부',1,1500],['식빵',1,2500],['바나나',2,1600]].forEach((x,i)=>add(2,'toss',x,3+i*5));
@@ -395,7 +429,7 @@ function applyStatic(){
 }
 function setLang(l){
   lang=l;try{localStorage.setItem(KEY+'-lang',l)}catch(e){}
-  $('toast').hidden=true;applyStatic();render();
+  $('toast').hidden=true;applyStatic();render();renderNotice();
 }
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
 
@@ -523,7 +557,7 @@ view.addEventListener('click',e=>{
   }
   else if(act==='reset'){
     if(pending!=='reset'){pending='reset';render();return}
-    snapshot();state=seed();pending=null;save();render();toast(T.tReset,true);
+    snapshot();state=seed();pending=null;save();render();toast(T.tReset,true);showNotice();
   }
 });
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
@@ -577,8 +611,29 @@ $('sheet').addEventListener('submit',e=>{
   save();closeSheet();render();
 });
 
+/* ---------- expiry notice: shown when the app opens (and after reset) if anything is expired or within 3 days ---------- */
+let noticeOpen=false,noticeTimer=null;
+function renderNotice(){
+  const box=$('notice');
+  if(!noticeOpen){box.hidden=true;box.innerHTML='';return}
+  const T=t(),its=sorted();
+  const over=its.filter(i=>dleft(i.exp)<0),soon=its.filter(i=>{const n=dleft(i.exp);return n>=0&&n<=3});
+  if(!over.length&&!soon.length){noticeOpen=false;box.hidden=true;box.innerHTML='';return}
+  const card=(cls,msg)=>`<button type="button" class="push ${cls}"><span class="ic" aria-hidden="true">!</span><span class="tx"><span class="hd"><b>${esc(T.appName)}</b><span>${T.nNow}</span></span><span class="ms">${esc(msg)}</span></span></button>`;
+  /* one message per item, at most 3 so the screen is not covered */
+  const cards=[...soon.map(i=>card('soon',T.nSoon(dn(i.name),dleft(i.exp)))),...over.map(i=>card('over',T.nOver(dn(i.name),-dleft(i.exp))))].slice(0,3);
+  box.innerHTML=cards.join('');box.hidden=false;
+}
+function hideNotice(){noticeOpen=false;clearTimeout(noticeTimer);renderNotice()}
+function showNotice(){noticeOpen=true;renderNotice();clearTimeout(noticeTimer);noticeTimer=setTimeout(hideNotice,9000)}
+$('notice').addEventListener('click',e=>{if(e.target.closest('.push')){hideNotice();setTab('home')}});
+
 /* ---------- start ---------- */
 applyStatic();
 const h0=location.hash.slice(1);setTab(TABS.includes(h0)?h0:'home');
+showNotice();
 })();
 </script>
+
+</body>
+</html>
